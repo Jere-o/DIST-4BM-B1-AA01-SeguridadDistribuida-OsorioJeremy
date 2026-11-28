@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="../../../../../../../../proyectos-distribuida/DIST-4BM-B1-AA01-SeguridadDistribuida-OsorioJeremy/Auth.Api/Auth.Api.csproj" />
+  <Project Path="../../../../../../../../proyectos-distribuida/DIST-4BM-B1-AA01-SeguridadDistribuida-OsorioJeremy/Notificaciones.Api/Notificaciones.Api.csproj" />
+  <Project Path="../../../../../../../../proyectos-distribuida/DIST-4BM-B1-AA01-SeguridadDistribuida-OsorioJeremy/Usuarios.Api/Usuarios.Api.csproj" />
+</Solution>

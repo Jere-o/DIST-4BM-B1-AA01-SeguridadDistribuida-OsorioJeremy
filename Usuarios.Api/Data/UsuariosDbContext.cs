@@ -1,0 +1,25 @@
+using Microsoft.EntityFrameworkCore;
+using Usuarios.Api.Models;
+
+namespace Usuarios.Api.Data;
+
+public class UsuariosDbContext : DbContext
+{
+    public UsuariosDbContext(DbContextOptions<UsuariosDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<PerfilUsuario> PerfilesUsuario => Set<PerfilUsuario>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<PerfilUsuario>(entity =>
+        {
+            entity.HasIndex(e => e.UsuarioId).IsUnique();
+            entity.HasIndex(e => e.Correo).IsUnique();
+        });
+    }
+}

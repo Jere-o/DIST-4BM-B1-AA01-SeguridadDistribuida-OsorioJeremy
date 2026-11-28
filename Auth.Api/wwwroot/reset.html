@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema Comercial - Restablecer Contraseña</title>
+  <style>
+    :root {
+      --primary: #1976d2;
+      --bg: #f4f6f8;
+      --card-bg: #ffffff;
+      --text: #212121;
+      --border: #e0e0e0;
+      --success: #2e7d32;
+      --error: #c62828;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--border);
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-top: 0;
+      color: var(--primary);
+    }
+    p {
+      line-height: 1.5;
+      color: #616161;
+      font-size: 0.95rem;
+    }
+    .form-group {
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      color: #424242;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus {
+      border-color: var(--primary);
+    }
+    input:read-only {
+      background-color: #f5f5f5;
+      color: #757575;
+      cursor: not-allowed;
+    }
+    .btn-submit {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 8px;
+    }
+    .btn-submit:hover {
+      background: #1565c0;
+    }
+    .alert {
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin: 16px 0;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alert-error {
+      background-color: #ffebee;
+      color: var(--error);
+      border: 1px solid #ffcdd2;
+    }
+    .alert-success {
+      background-color: #e8f5e9;
+      color: var(--success);
+      border: 1px solid #c8e6c9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>Restablecer Contraseña</h1>
+    <p>Ingrese y confirme su nueva contraseña de acceso para su cuenta en el Sistema Comercial.</p>
+
+    <div id="alertError" class="alert alert-error"></div>
+    <div id="alertSuccess" class="alert alert-success"></div>
+
+    <form id="resetForm" onsubmit="restablecerPassword(event)">
+      <div class="form-group">
+        <label for="correo">Correo Electrónico:</label>
+        <input type="email" id="correo" required readonly>
+      </div>
+
+      <div class="form-group">
+        <label for="token">Token de Recuperación:</label>
+        <input type="text" id="token" required readonly>
+      </div>
+
+      <div class="form-group">
+        <label for="nuevaPassword">Nueva Contraseña:</label>
+        <input type="password" id="nuevaPassword" minlength="6" placeholder="Mínimo 6 caracteres" required>
+      </div>
+
+      <div class="form-group">
+        <label for="confirmarPassword">Confirmar Nueva Contraseña:</label>
+        <input type="password" id="confirmarPassword" minlength="6" placeholder="Repita la nueva contraseña" required>
+      </div>
+
+      <button type="submit" id="btnSubmit" class="btn-submit">Guardar Nueva Contraseña</button>
+    </form>
+  </div>
+
+  <script>
+    window.onload = function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const email = urlParams.get('email');
+      const token = urlParams.get('token');
+
+      if (!email || !token) {
+        mostrarError('Parámetros de enlace inválidos o incompletos. Asegúrese de ingresar con el enlace completo enviado a su correo.');
+        document.getElementById('btnSubmit').disabled = true;
+        return;
+      }
+
+      document.getElementById('correo').value = email;
+      document.getElementById('token').value = token;
+    };
+
+    async function restablecerPassword(event) {
+      event.preventDefault();
+      ocultarAlertas();
+
+      const correo = document.getElementById('correo').value.trim();
+      const token = document.getElementById('token').value.trim();
+      const nuevaPassword = document.getElementById('nuevaPassword').value;
+      const confirmarPassword = document.getElementById('confirmarPassword').value;
+
+      if (nuevaPassword !== confirmarPassword) {
+        mostrarError('Las contraseñas no coinciden. Por favor verifique.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.innerText = 'Procesando...';
+
+      try {
+        const resp = await fetch('/api/auth/restablecer-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            correo: correo,
+            token: token,
+            nuevaPassword: nuevaPassword,
+            confirmarPassword: confirmarPassword
+          })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          const detalle = data.errores ? ` (${data.errores.join(', ')})` : '';
+          mostrarError((data.mensaje || 'Error al restablecer la contraseña') + detalle);
+          btn.disabled = false;
+          btn.innerText = 'Guardar Nueva Contraseña';
+          return;
+        }
+
+        mostrarExito(data.mensaje || '¡Contraseña restablecida con éxito! Ya puede iniciar sesión.');
+        document.getElementById('resetForm').style.display = 'none';
+
+      } catch (err) {
+        console.error(err);
+        mostrarError('Error de red al conectar con el servidor.');
+        btn.disabled = false;
+        btn.innerText = 'Guardar Nueva Contraseña';
+      }
+    }
+
+    function mostrarError(msg) {
+      const el = document.getElementById('alertError');
+      el.innerText = msg;
+      el.style.display = 'block';
+    }
+
+    function mostrarExito(msg) {
+      const el = document.getElementById('alertSuccess');
+      el.innerText = msg;
+      el.style.display = 'block';
+    }
+
+    function ocultarAlertas() {
+      document.getElementById('alertError').style.display = 'none';
+      document.getElementById('alertSuccess').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

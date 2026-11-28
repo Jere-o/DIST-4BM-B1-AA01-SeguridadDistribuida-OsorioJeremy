@@ -1,0 +1,810 @@
+{
+  "info": {
+    "_postman_id": "a91e5c47-3801-4be2-9856-aa01distribuida",
+    "name": "DIST-4BM-B1-AA01 - Seguridad y Arquitectura Distribuida",
+    "description": "Colección organizada por microservicios y módulos (Auth.Api, Usuarios.Api y Notificaciones.Api) sin secretos embebidos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "auth_url", "value": "https://localhost:7001", "type": "string" },
+    { "key": "usuarios_url", "value": "https://localhost:7002", "type": "string" },
+    { "key": "notificaciones_url", "value": "https://localhost:7003", "type": "string" },
+    { "key": "jwt_token", "value": "", "type": "string" },
+    { "key": "jwt_admin_token", "value": "", "type": "string" },
+    { "key": "internal_api_key", "value": "", "type": "string" },
+    { "key": "usuario_id", "value": "", "type": "string" },
+    { "key": "admin_id", "value": "", "type": "string" },
+    { "key": "admin_email", "value": "", "type": "string" },
+    { "key": "admin_password", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth.Api",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "Post Registro",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "var ts = Date.now();",
+                      "pm.collectionVariables.set('test_email', 'usuario_' + ts + '@ejemplo.com');"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 201 Created', function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.usuarioId) {",
+                      "    pm.collectionVariables.set('usuario_id', jsonData.usuarioId);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Cliente Prueba AA01\",\n  \"correo\": \"{{test_email}}\",\n  \"password\": \"ClaveSegura123!\",\n  \"confirmarPassword\": \"ClaveSegura123!\",\n  \"telefono\": \"0991112233\",\n  \"ciudad\": \"Quito\",\n  \"direccion\": \"Av. Amazonas N123\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/registro",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "registro"]
+                }
+              }
+            },
+            {
+              "name": "Post Registro Duplicado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 409 Conflict', function () {",
+                      "    pm.response.to.have.status(409);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Cliente Duplicado\",\n  \"correo\": \"{{test_email}}\",\n  \"password\": \"ClaveSegura123!\",\n  \"confirmarPassword\": \"ClaveSegura123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/registro",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "registro"]
+                }
+              }
+            },
+            {
+              "name": "Post Registro Datos Invalidos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 400 Bad Request', function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Cliente Invalido\",\n  \"correo\": \"invalido@ejemplo.com\",\n  \"password\": \"ClaveSegura123!\",\n  \"confirmarPassword\": \"OtraClave456!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/registro",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "registro"]
+                }
+              }
+            },
+            {
+              "name": "Post Login",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "var jsonData = pm.response.json();",
+                      "if (jsonData.token) {",
+                      "    pm.collectionVariables.set('jwt_token', jsonData.token);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{test_email}}\",\n  \"password\": \"ClaveSegura123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/login",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Post Login Incorrecto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 401 Unauthorized', function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{test_email}}\",\n  \"password\": \"ClaveIncorrecta!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/login",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Post Login Bloqueo",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "var lockEmail = 'bloqueo_' + Date.now() + '@ejemplo.com';",
+                      "pm.collectionVariables.set('lock_email', lockEmail);",
+                      "pm.sendRequest({",
+                      "    url: pm.collectionVariables.get('auth_url') + '/api/auth/registro',",
+                      "    method: 'POST',",
+                      "    header: { 'Content-Type': 'application/json' },",
+                      "    body: { mode: 'raw', raw: JSON.stringify({ nombreCompleto: 'Usuario Bloqueo', correo: lockEmail, password: 'ClaveSegura123!', confirmarPassword: 'ClaveSegura123!' }) }",
+                      "}, function () {",
+                      "    for (let i = 0; i < 3; i++) {",
+                      "        pm.sendRequest({",
+                      "            url: pm.collectionVariables.get('auth_url') + '/api/auth/login',",
+                      "            method: 'POST',",
+                      "            header: { 'Content-Type': 'application/json' },",
+                      "            body: { mode: 'raw', raw: JSON.stringify({ correo: lockEmail, password: 'MalPassword!' }) }",
+                      "        });",
+                      "    }",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 401 Cuenta bloqueada', function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{lock_email}}\",\n  \"password\": \"ClaveSegura123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/login",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Post Google",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 401 Token Google Invalido', function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idToken\": \"token-falso-alterado-de-google\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/google",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "google"]
+                }
+              }
+            },
+            {
+              "name": "Get Google Config",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/google-config",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "google-config"]
+                }
+              }
+            },
+            {
+              "name": "Post Recuperar Password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{test_email}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/recuperar-password",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "recuperar-password"]
+                }
+              }
+            },
+            {
+              "name": "Post Restablecer Password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 400 Bad Request', function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{test_email}}\",\n  \"token\": \"token-vencido-o-invalido-12345\",\n  \"nuevaPassword\": \"NuevaClave123!\",\n  \"confirmarPassword\": \"NuevaClave123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/restablecer-password",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "restablecer-password"]
+                }
+              }
+            },
+            {
+              "name": "Post Cambiar Password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"passwordActual\": \"ClaveSegura123!\",\n  \"nuevaPassword\": \"NuevaClaveSegura123!\",\n  \"confirmarPassword\": \"NuevaClaveSegura123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/cambiar-password",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "cambiar-password"]
+                }
+              }
+            },
+            {
+              "name": "Post Cambiar Password Incorrecta",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 400 Bad Request', function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"passwordActual\": \"ClaveIncorrecta999!\",\n  \"nuevaPassword\": \"OtraClave123!\",\n  \"confirmarPassword\": \"OtraClave123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/auth/cambiar-password",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "auth", "cambiar-password"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin",
+          "item": [
+            {
+              "name": "Get Usuarios",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "var adminToken = pm.collectionVariables.get('jwt_admin_token');",
+                      "if (!adminToken) {",
+                      "    pm.sendRequest({",
+                      "        url: pm.collectionVariables.get('auth_url') + '/api/auth/login',",
+                      "        method: 'POST',",
+                      "        header: { 'Content-Type': 'application/json' },",
+                      "        body: {",
+                      "            mode: 'raw',",
+                      "            raw: JSON.stringify({ correo: pm.collectionVariables.get('admin_email'), password: pm.collectionVariables.get('admin_password') })",
+                      "        }",
+                      "    }, function (err, res) {",
+                      "        if (!err && res.code === 200) {",
+                      "            pm.collectionVariables.set('jwt_admin_token', res.json().token);",
+                      "        }",
+                      "    });",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    var data = pm.response.json();",
+                      "    var admin = data.find(u => u.roles && u.roles.includes('Administrador'));",
+                      "    if (admin) { pm.collectionVariables.set('admin_id', admin.id); }",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin_token}}" }],
+                "url": {
+                  "raw": "{{auth_url}}/api/admin/usuarios",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "admin", "usuarios"]
+                }
+              }
+            },
+            {
+              "name": "Put Cambiar Rol",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{jwt_admin_token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nuevoRol\": \"Cliente\"\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/admin/usuarios/{{usuario_id}}/rol",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "admin", "usuarios", "{{usuario_id}}", "rol"]
+                }
+              }
+            },
+            {
+              "name": "Put Cambiar Estado",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{jwt_admin_token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"estaActivo\": true\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/admin/usuarios/{{usuario_id}}/estado",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "admin", "usuarios", "{{usuario_id}}", "estado"]
+                }
+              }
+            },
+            {
+              "name": "Put Desactivar Ultimo Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 400 Bad Request', function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{jwt_admin_token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"estaActivo\": false\n}"
+                },
+                "url": {
+                  "raw": "{{auth_url}}/api/admin/usuarios/{{admin_id}}/estado",
+                  "host": ["{{auth_url}}"],
+                  "path": ["api", "admin", "usuarios", "{{admin_id}}", "estado"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Usuarios.Api",
+      "item": [
+        {
+          "name": "Perfiles",
+          "item": [
+            {
+              "name": "Get Mi Perfil",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+                "url": {
+                  "raw": "{{usuarios_url}}/api/perfiles/mi-perfil",
+                  "host": ["{{usuarios_url}}"],
+                  "path": ["api", "perfiles", "mi-perfil"]
+                }
+              }
+            },
+            {
+              "name": "Get Mi Perfil Sin Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 401 Unauthorized', function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{usuarios_url}}/api/perfiles/mi-perfil",
+                  "host": ["{{usuarios_url}}"],
+                  "path": ["api", "perfiles", "mi-perfil"]
+                }
+              }
+            },
+            {
+              "name": "Put Mi Perfil",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Cliente Actualizado\",\n  \"telefono\": \"0987654321\",\n  \"ciudad\": \"Guayaquil\",\n  \"direccion\": \"Av. 9 de Octubre\"\n}"
+                },
+                "url": {
+                  "raw": "{{usuarios_url}}/api/perfiles/mi-perfil",
+                  "host": ["{{usuarios_url}}"],
+                  "path": ["api", "perfiles", "mi-perfil"]
+                }
+              }
+            },
+            {
+              "name": "Get Perfil Ajeno",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 403 Forbidden', function () {",
+                      "    pm.response.to.have.status(403);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+                "url": {
+                  "raw": "{{usuarios_url}}/api/perfiles/otro-usuario-id-que-no-me-pertenece",
+                  "host": ["{{usuarios_url}}"],
+                  "path": ["api", "perfiles", "otro-usuario-id-que-no-me-pertenece"]
+                }
+              }
+            },
+            {
+              "name": "Get Perfiles",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin_token}}" }],
+                "url": {
+                  "raw": "{{usuarios_url}}/api/perfiles",
+                  "host": ["{{usuarios_url}}"],
+                  "path": ["api", "perfiles"]
+                }
+              }
+            },
+            {
+              "name": "Post Perfil Interno",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "X-Internal-Api-Key", "value": "{{internal_api_key}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"usuarioId\": \"id-interno-prueba\",\n  \"nombreCompleto\": \"Usuario Interno\",\n  \"correo\": \"interno@ejemplo.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{usuarios_url}}/api/perfiles/interno",
+                  "host": ["{{usuarios_url}}"],
+                  "path": ["api", "perfiles", "interno"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notificaciones.Api",
+      "item": [
+        {
+          "name": "Notificaciones",
+          "item": [
+            {
+              "name": "Post Bienvenida",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "X-Internal-Api-Key", "value": "{{internal_api_key}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"usuarioId\": \"{{usuario_id}}\",\n  \"destinatario\": \"{{test_email}}\",\n  \"nombreCompleto\": \"Cliente Prueba\"\n}"
+                },
+                "url": {
+                  "raw": "{{notificaciones_url}}/api/notificaciones/bienvenida",
+                  "host": ["{{notificaciones_url}}"],
+                  "path": ["api", "notificaciones", "bienvenida"]
+                }
+              }
+            },
+            {
+              "name": "Post Bienvenida Sin Autorizacion",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 401 Unauthorized', function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"usuarioId\": \"test\",\n  \"destinatario\": \"test@ejemplo.com\",\n  \"nombreCompleto\": \"Test\"\n}"
+                },
+                "url": {
+                  "raw": "{{notificaciones_url}}/api/notificaciones/bienvenida",
+                  "host": ["{{notificaciones_url}}"],
+                  "path": ["api", "notificaciones", "bienvenida"]
+                }
+              }
+            },
+            {
+              "name": "Post Recuperacion",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "X-Internal-Api-Key", "value": "{{internal_api_key}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"usuarioId\": \"{{usuario_id}}\",\n  \"destinatario\": \"{{test_email}}\",\n  \"nombreCompleto\": \"Cliente Prueba\",\n  \"enlaceRecuperacion\": \"https://localhost:7001/reset.html?email=test&token=demo\"\n}"
+                },
+                "url": {
+                  "raw": "{{notificaciones_url}}/api/notificaciones/recuperacion",
+                  "host": ["{{notificaciones_url}}"],
+                  "path": ["api", "notificaciones", "recuperacion"]
+                }
+              }
+            },
+            {
+              "name": "Post Aviso Perfil",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "X-Internal-Api-Key", "value": "{{internal_api_key}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"usuarioId\": \"{{usuario_id}}\",\n  \"destinatario\": \"{{test_email}}\",\n  \"nombreCompleto\": \"Cliente Prueba\"\n}"
+                },
+                "url": {
+                  "raw": "{{notificaciones_url}}/api/notificaciones/aviso-perfil",
+                  "host": ["{{notificaciones_url}}"],
+                  "path": ["api", "notificaciones", "aviso-perfil"]
+                }
+              }
+            },
+            {
+              "name": "Get Historial",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "X-Internal-Api-Key", "value": "{{internal_api_key}}" }],
+                "url": {
+                  "raw": "{{notificaciones_url}}/api/notificaciones/historial",
+                  "host": ["{{notificaciones_url}}"],
+                  "path": ["api", "notificaciones", "historial"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

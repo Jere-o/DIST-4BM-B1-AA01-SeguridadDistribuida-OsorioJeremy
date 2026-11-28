@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema Comercial - Autenticación con Google</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --primary: #1976d2;
+      --bg: #f4f6f8;
+      --card-bg: #ffffff;
+      --text: #212121;
+      --border: #e0e0e0;
+      --success: #2e7d32;
+      --error: #c62828;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 650px;
+      width: 100%;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--border);
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-top: 0;
+      color: var(--primary);
+    }
+    p {
+      line-height: 1.5;
+      color: #616161;
+    }
+    .google-btn-wrapper {
+      margin: 24px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 16px 0;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alert-error {
+      background-color: #ffebee;
+      color: var(--error);
+      border: 1px solid #ffcdd2;
+    }
+    .alert-success {
+      background-color: #e8f5e9;
+      color: var(--success);
+      border: 1px solid #c8e6c9;
+    }
+    .result-section {
+      display: none;
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+    .token-box {
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+      max-height: 150px;
+      overflow-y: auto;
+      margin: 8px 0;
+    }
+    .btn-copy {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+    .btn-copy:hover {
+      background: #1565c0;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 8px;
+      margin: 12px 0;
+      font-size: 0.9rem;
+    }
+    .info-label {
+      font-weight: 600;
+      color: #424242;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>Inicio de Sesión Federado</h1>
+    <p>Inicie sesión con su cuenta institucional o personal de Google. El servidor validará el token criptográfico y emitirá un token JWT de <strong>Auth.Api</strong>.</p>
+
+    <div id="alertError" class="alert alert-error"></div>
+    <div id="alertSuccess" class="alert alert-success"></div>
+
+    <div class="google-btn-wrapper">
+      <div id="googleButton"></div>
+      <small id="clientStatus" style="color: #757575;">Cargando configuración de cliente Google...</small>
+    </div>
+
+    <div id="resultSection" class="result-section">
+      <h3 style="color: var(--success); margin-top: 0;">Autenticación Exitosa</h3>
+      <div class="info-grid">
+        <span class="info-label">Usuario ID:</span>
+        <span id="userId"></span>
+        <span class="info-label">Nombre:</span>
+        <span id="userName"></span>
+        <span class="info-label">Correo:</span>
+        <span id="userEmail"></span>
+        <span class="info-label">Roles:</span>
+        <span id="userRoles"></span>
+        <span class="info-label">Expiración:</span>
+        <span id="tokenExpiry"></span>
+      </div>
+
+      <h4>Token JWT Emitido (Auth.Api):</h4>
+      <div id="jwtToken" class="token-box"></div>
+      <button class="btn-copy" onclick="copiarToken()">Copiar Token JWT</button>
+    </div>
+  </div>
+
+  <script>
+    async function inicializarGoogle() {
+      try {
+        const resp = await fetch('/api/auth/google-config');
+        if (!resp.ok) throw new Error('Error al obtener configuración pública');
+        const data = await resp.json();
+
+        const clientId = data.clientId;
+        const statusEl = document.getElementById('clientStatus');
+
+        if (!clientId) {
+          statusEl.innerText = 'Advertencia: Google ClientId no está configurado en user-secrets aún.';
+          statusEl.style.color = '#e65100';
+          return;
+        }
+
+        statusEl.innerText = 'Cliente Google configurado. Presione el botón:';
+
+        google.accounts.id.initialize({
+          client_id: clientId,
+          callback: handleCredentialResponse
+        });
+
+        google.accounts.id.renderButton(
+          document.getElementById('googleButton'),
+          { theme: 'outline', size: 'large', text: 'continue_with', width: 280 }
+        );
+      } catch (err) {
+        console.error(err);
+        document.getElementById('clientStatus').innerText = 'Error al inicializar Google Identity Services.';
+      }
+    }
+
+    async function handleCredentialResponse(response) {
+      ocultarAlertas();
+      const idToken = response.credential;
+
+      try {
+        const resp = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: idToken })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          mostrarError(data.mensaje || 'Error al validar credencial de Google con el servidor.');
+          return;
+        }
+
+        mostrarExito('¡Sesión iniciada correctamente! Token emitido por Auth.Api.');
+
+        document.getElementById('userId').innerText = data.usuario.id;
+        document.getElementById('userName').innerText = data.usuario.nombreCompleto;
+        document.getElementById('userEmail').innerText = data.usuario.correo;
+        document.getElementById('userRoles').innerText = data.usuario.roles.join(', ');
+        document.getElementById('tokenExpiry').innerText = new Date(data.expiracion).toLocaleString();
+        document.getElementById('jwtToken').innerText = data.token;
+        document.getElementById('resultSection').style.display = 'block';
+
+      } catch (err) {
+        console.error(err);
+        mostrarError('Error de red al conectar con Auth.Api.');
+      }
+    }
+
+    function mostrarError(msg) {
+      const el = document.getElementById('alertError');
+      el.innerText = msg;
+      el.style.display = 'block';
+    }
+
+    function mostrarExito(msg) {
+      const el = document.getElementById('alertSuccess');
+      el.innerText = msg;
+      el.style.display = 'block';
+    }
+
+    function ocultarAlertas() {
+      document.getElementById('alertError').style.display = 'none';
+      document.getElementById('alertSuccess').style.display = 'none';
+    }
+
+    function copiarToken() {
+      const text = document.getElementById('jwtToken').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Token JWT copiado al portapapeles.');
+      });
+    }
+
+    window.onload = inicializarGoogle;
+  </script>
+</body>
+</html>
